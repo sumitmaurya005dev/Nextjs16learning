@@ -1,0 +1,51 @@
+'use client'
+import Image from "next/image"
+import Link from "next/link"
+import posthog from "posthog-js"
+
+const NavBar = () => {
+  const handleLogoClick = () => {
+    posthog.capture('logo_clicked', {
+      nav_location: 'header',
+    });
+  };
+
+  const handleNavHomeClick = () => {
+    posthog.capture('nav_home_clicked', {
+      nav_location: 'header',
+    });
+  };
+
+  const handleNavEventsClick = () => {
+    posthog.capture('nav_events_clicked', {
+      nav_location: 'header',
+    });
+  };
+
+  const handleNavCreateEventClick = () => {
+    posthog.capture('nav_create_event_clicked', {
+      nav_location: 'header',
+    });
+  };
+
+  return (
+    <header className="">
+        <nav>
+            <Link href='/' className="logo" onClick={handleLogoClick}>
+                <Image  src="/icons/logo.png" alt="logo" width={24} height={24} />
+
+                <p>DevEvents</p>
+            </Link>
+
+            <ul>
+                    <Link href="/" onClick={handleNavHomeClick}>Home</Link>
+                    <Link href="/" onClick={handleNavEventsClick}>Events</Link>
+                    <Link href="/" onClick={handleNavCreateEventClick}>Create Event</Link>
+
+            </ul>
+        </nav>
+    </header>
+  )
+}
+
+export default NavBar
