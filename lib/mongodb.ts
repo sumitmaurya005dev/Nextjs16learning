@@ -1,51 +1,66 @@
 import mongoose from 'mongoose';
-import { cache } from 'react';
 
-// Defining the connection cache type
-
-type MongoDBConnectionCache = {
-  connection: typeof mongoose | null;
+// Define the connection cache type
+type MongooseCache = {
+  conn: typeof mongoose | null;
   promise: Promise<typeof mongoose> | null;
 };
 
-// Extendig the global object to include out mongoose cache
-
+// Extend the global object to include our mongoose cache
 declare global {
-    var mongooseCache: MongoDBConnectionCache | undefined;
-}
-const MONGODB_URI = process.env.MONGODB_URI || '';
-
-if (!MONGODB_URI) {
-  throw new Error('Please define the MONGODB_URI environment variable');
+  // eslint-disable-next-line no-var
+  var mongoose: MongooseCache | undefined;
 }
 
-let cache: MongoDBConnectionCache = global.mongooseCache || {
-  connection: null,
-  promise: null,
-};  
+const MONGODB_URI = process.env.MONGODB_URI;
 
-if(!global.mongooseCache) {
-    global.mongooseCache = cache;
+
+// Initialize the cache on the global object to persist across hot reloads in development
+let cached: MongooseCache = global.mongoose || { conn: null, promise: null };
+
+if (!global.mongoose) {
+  global.mongoose = cached;
 }
 
-async function connectToDatabase(): Promise<typeof mongoose> {
-  if (cache.connection) {
-    return cache.connection;
+/**
+ * Establishes a connection to MongoDB using Mongoose.
+ * Caches the connection to prevent multiple connections during development hot reloads.
+ * @returns Promise resolving to the Mongoose instance
+ */
+async function connectDB(): Promise<typeof mongoose> {
+  // Return existing connection if available
+  if (cached.conn) {
+    return cached.conn;
   }
 
-  if (!cache.promise) {
-    cache.promise = mongoose.connect(MONGODB_URI).then((mongoose) => {
-      cache.connection = mongoose;
+  // Return existing connection promise if one is in progress
+  if (!cached.promise) {
+    // Validate MongoDB URI exists
+    if (!MONGODB_URI) {
+      throw new Error(
+        'Please define the MONGODB_URI environment variable inside .env.local'
+      );
+    }
+    const options = {
+      bufferCommands: false, // Disable Mongoose buffering
+    };
+
+    // Create a new connection promise
+    cached.promise = mongoose.connect(MONGODB_URI!, options).then((mongoose) => {
       return mongoose;
     });
   }
 
   try {
-    const connection = await cache.promise;
-    return connection;
+    // Wait for the connection to establish
+    cached.conn = await cached.promise;
   } catch (error) {
-    cache.promise = null;
+    // Reset promise on error to allow retry
+    cached.promise = null;
     throw error;
   }
+
+  return cached.conn;
 }
-export default connectToDatabase;
+
+export default connectDB;
